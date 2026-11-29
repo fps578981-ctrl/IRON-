@@ -1,0 +1,53 @@
+
+name: Build IRON APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'iron-source.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download IRON source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK 34
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Extract IRON project
+        run: |
+          mkdir iron-project
+          unzip -q iron-source.zip -d iron-project
+          test -f iron-project/settings.gradle.kts
+          test -f iron-project/app/build.gradle.kts
+
+      - name: Build IRON APK
+        run: |
+          gradle -p iron-project --no-daemon :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: IRON-APK
+          path: iron-project/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
